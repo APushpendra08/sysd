@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Sysd</string>
+    <string name="title_activity_network_lib">NetworkLibActivity</string>
+</resources>
