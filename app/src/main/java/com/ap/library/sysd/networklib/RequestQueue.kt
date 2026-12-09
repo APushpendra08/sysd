@@ -1,5 +1,7 @@
 package com.ap.library.sysd.networklib
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
 import org.jetbrains.annotations.Blocking
@@ -17,6 +19,8 @@ class RequestQueue {
 
 
     private constructor()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     companion object {
 
@@ -75,13 +79,17 @@ class RequestQueue {
 //        }.start()
 //    }
 
-    fun processRequest(apiHandle: APIHandle) {
+    private fun processRequest(apiHandle: APIHandle) {
         val resultantAPI = NetworkHandler.handleNewRequest(apiHandle)
 
-        if (resultantAPI.response.isError) {
-            resultantAPI.onFailure(resultantAPI.response)
-        } else {
-            resultantAPI.onSuccess(resultantAPI.response)
+        mainHandler.post {
+            if (resultantAPI.response.isError) {
+                Log.e(TAG, "Request failed - ${resultantAPI.request.url} on ${Thread.currentThread().name}")
+                resultantAPI.onFailure(resultantAPI.response)
+            } else {
+                Log.d(TAG, "Request succeeded - ${resultantAPI.request.url} on ${Thread.currentThread().name}")
+                resultantAPI.onSuccess(resultantAPI.response)
+            }
         }
     }
 
