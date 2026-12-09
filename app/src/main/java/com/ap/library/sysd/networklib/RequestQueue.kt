@@ -4,14 +4,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
-import org.jetbrains.annotations.Blocking
+import com.ap.library.sysd.networklib.data.Response
 import java.util.LinkedList
 import java.util.Queue
 import java.util.concurrent.BlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.RejectedExecutionHandler
 
 class RequestQueue {
 
@@ -59,10 +58,28 @@ class RequestQueue {
                     processRequest(apiRequest)
                 } catch (t: Throwable) {
                     Log.e(TAG, "Request Crashed", t)
+                    mainHandler.post {
+                        apiRequest.onFailure(
+                            Response(
+                                isError = true,
+                                errorMessage = t.message.toString(),
+                                request = apiRequest.request
+                            )
+                        )
+                    }
                 }
             }
         } catch (e: RejectedExecutionException) {
             Log.e(TAG, "Queue Full - ${apiRequest.request.url}", e)
+            mainHandler.post {
+                apiRequest.onFailure(
+                    Response(
+                        isError = true,
+                        errorMessage = "Queue Full",
+                        request = apiRequest.request
+                    )
+                )
+            }
         }
     }
 
@@ -80,15 +97,15 @@ class RequestQueue {
 //    }
 
     private fun processRequest(apiHandle: APIHandle) {
-        val resultantAPI = NetworkHandler.handleNewRequest(apiHandle)
+        val resultantResponse = NetworkHandler.handleNewRequest(apiHandle.request)
 
         mainHandler.post {
-            if (resultantAPI.response.isError) {
-                Log.e(TAG, "Request failed - ${resultantAPI.request.url} on ${Thread.currentThread().name}")
-                resultantAPI.onFailure(resultantAPI.response)
+            if (resultantResponse.isError) {
+                Log.e(TAG, "Request failed - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}")
+                apiHandle.onFailure(resultantResponse)
             } else {
-                Log.d(TAG, "Request succeeded - ${resultantAPI.request.url} on ${Thread.currentThread().name}")
-                resultantAPI.onSuccess(resultantAPI.response)
+                Log.d(TAG, "Request succeeded - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}")
+                apiHandle.onSuccess(resultantResponse)
             }
         }
     }

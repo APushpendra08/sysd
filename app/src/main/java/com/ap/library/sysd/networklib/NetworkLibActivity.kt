@@ -65,14 +65,14 @@ class NetworkLibActivity : ComponentActivity() {
 
             val request = Request(
                 url,
-                headers = null
+                headers = null,
+                tag = "NetworkLibActivity"
             )
 
-            val responsed = Response()
+//            val responsed = Response()
 
             val apiRequest = APIHandle(
                 request = request,
-                response = responsed,
                 onSuccess = { response ->
                     Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
                     text.value += "Success"

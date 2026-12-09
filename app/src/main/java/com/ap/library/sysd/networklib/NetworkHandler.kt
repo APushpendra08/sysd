@@ -3,6 +3,7 @@ package com.ap.library.sysd.networklib
 import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
 import com.ap.library.sysd.networklib.data.NetworkConfig
+import com.ap.library.sysd.networklib.data.Request
 import com.ap.library.sysd.networklib.data.Response
 import java.net.HttpURLConnection
 import java.net.URL
@@ -11,14 +12,14 @@ internal object NetworkHandler {
 
     val TAG = "NetworkHandler"
 
-    fun handleNewRequest(apiRequest: APIHandle, networkConfig: NetworkConfig = NetworkConfig()) : APIHandle {
+    fun handleNewRequest(request: Request, networkConfig: NetworkConfig = NetworkConfig()) : Response {
 
-        var updatedResponse: APIHandle = apiRequest
         var statusCode : Int? = null
         var urlConnection: HttpURLConnection? = null
+        var response: Response? = null
 
         try {
-            val url = URL(apiRequest.request.url)
+            val url = URL(request.url)
             Log.d(TAG, "Handling ${url} in ${Thread.currentThread().name}")
             urlConnection = url.openConnection() as HttpURLConnection
 
@@ -30,29 +31,28 @@ internal object NetworkHandler {
             val responseBytes = stream?.use { it.readBytes() } ?: ByteArray(0)
             val cachedBytes = responseBytes.inputStream()
 
-            updatedResponse = apiRequest.copy(
-                response = Response(
-                    responseCode = statusCode,
-                    isError = statusCode !in 200..399,
-                    stream = cachedBytes.readBytes()
-                )
+
+            response = Response(
+                responseCode = statusCode,
+                isError = statusCode !in 200..399,
+                stream = cachedBytes.readBytes(),
+                request = request
             )
 
         } catch (e: Exception) {
             Log.e(TAG, "Error in handling request", e)
-            updatedResponse = apiRequest.copy(
-                response = Response(
-                    responseCode =  statusCode,
-                    isError = true,
-                    errorMessage = e.message.toString(),
-                    stream = null
+            response = Response(
+                responseCode =  statusCode,
+                isError = true,
+                errorMessage = e.message.toString(),
+                stream = null,
+                request = request
                 )
-            )
         } finally {
             urlConnection?.disconnect()
         }
 
-        return updatedResponse
+        return response
     }
 
 }

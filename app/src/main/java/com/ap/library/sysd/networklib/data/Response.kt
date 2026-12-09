@@ -6,5 +6,6 @@ data class Response(
     val responseCode: Int? = null,
     val stream: ByteArray? = null,
     val isError: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val request: Request
 )
