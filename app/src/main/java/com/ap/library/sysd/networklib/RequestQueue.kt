@@ -1,5 +1,6 @@
 package com.ap.library.sysd.networklib
 
+import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
 import org.jetbrains.annotations.Blocking
 import java.util.LinkedList
@@ -7,23 +8,25 @@ import java.util.Queue
 import java.util.concurrent.BlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.RejectedExecutionHandler
 
 class RequestQueue {
+
+    val TAG = "RequestQueue"
 
 
     private constructor()
 
     companion object {
 
+        @Volatile
         private lateinit var INSTANCE: RequestQueue
 
         fun getInstance() : RequestQueue {
-
             if (!::INSTANCE.isInitialized) {
                 synchronized(RequestQueue::class.java) {
-                    if (!::INSTANCE.isInitialized) {
-                        INSTANCE = RequestQueue()
-                    }
+                    if (!::INSTANCE.isInitialized) { INSTANCE = RequestQueue() }
                     return INSTANCE
                 }
             }
@@ -40,27 +43,46 @@ class RequestQueue {
     private val singleRequestExecutor = Executors.newSingleThreadExecutor()
     private val parallelRequestExecutor = Executors.newFixedThreadPool(3)
 
-    fun enqueue(apiRequest: APIHandle) {
-        pendingQueue.offer(apiRequest)
-    }
+//    @Deprecated("Use enqueueDirect()")
+//    fun enqueue(apiRequest: APIHandle) {
+//        pendingQueue.offer(apiRequest)
+//    }
 
-    fun startLoop() {
-        Thread {
-            while (pendingQueue.size >= 0) {
-                if (pendingQueue.size > 0) {
-                    val currentAPIRequest = pendingQueue.poll()
-                    singleRequestExecutor.execute {
-                        val resultantAPI = NetworkHandler.handleNewRequest(currentAPIRequest)
-
-                        if (resultantAPI.response.isError) {
-                            resultantAPI.onFailure(resultantAPI.response)
-                        } else {
-                            resultantAPI.onSuccess(resultantAPI.response)
-                        }
-                    }
+    fun enqueueDirect(apiRequest: APIHandle) {
+        try {
+            singleRequestExecutor.execute {
+                try {
+                    processRequest(apiRequest)
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Request Crashed", t)
                 }
             }
-        }.start()
+        } catch (e: RejectedExecutionException) {
+            Log.e(TAG, "Queue Full - ${apiRequest.request.url}", e)
+        }
+    }
+
+//    fun startLoop() {
+//        Thread {
+//            while (pendingQueue.size >= 0) {
+//                if (pendingQueue.size > 0) {
+//                    val currentAPIRequest = pendingQueue.poll()
+//                    singleRequestExecutor.execute {
+//                        processRequest(currentAPIRequest)
+//                    }
+//                }
+//            }
+//        }.start()
+//    }
+
+    fun processRequest(apiHandle: APIHandle) {
+        val resultantAPI = NetworkHandler.handleNewRequest(apiHandle)
+
+        if (resultantAPI.response.isError) {
+            resultantAPI.onFailure(resultantAPI.response)
+        } else {
+            resultantAPI.onSuccess(resultantAPI.response)
+        }
     }
 
     fun endLoop() {

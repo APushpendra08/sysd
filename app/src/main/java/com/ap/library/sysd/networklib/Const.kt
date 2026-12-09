@@ -1,4 +1,7 @@
 package com.ap.library.sysd.networklib
 
-val PENDING_QUEUE_MAX_SIZE = 50
-val PROCESSING_QUEUE_MAX_SIZE = 4
+const val PENDING_QUEUE_MAX_SIZE = 50
+const val PROCESSING_QUEUE_MAX_SIZE = 4
+
+const val DEFAULT_CONNECT_TIMEOUT = 10_000
+const val DEFAULT_READ_TIMEOUT = 10_000

@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 class NetworkLibActivity : ComponentActivity() {
 
     val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/")
+    val requestQueue by lazy {  RequestQueue.getInstance() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,17 +29,21 @@ class NetworkLibActivity : ComponentActivity() {
         setContent {
             SysdTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                    MyButton(
+                        onclick = {performNetworkCall()},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
         }
 
-        val requestQueue = RequestQueue.getInstance()
-        requestQueue.startLoop()
+//        val requestQueue = RequestQueue.getInstance()
+//        requestQueue.startLoop()
+//        performNetworkCall()
 
+    }
+
+    fun performNetworkCall(){
         while (urls.size > 0){
             val url = urls.get(0)
             urls.remove(url)
@@ -53,15 +59,22 @@ class NetworkLibActivity : ComponentActivity() {
                 request = request,
                 response = responsed,
                 onSuccess = { response ->
-                    Log.d("NetworkLibActivity Success", response.stream!!.decodeToString())
+                    Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
                 },
                 onFailure = { response ->
                     Log.e("NetworkLibActivity Failure", response.errorMessage ?: "")
                 }
             )
 
-            requestQueue.enqueue(apiRequest)
+            requestQueue.enqueueDirect(apiRequest)
         }
+    }
+}
+
+@Composable
+fun MyButton(modifier: Modifier, onclick: () -> Unit) {
+    Button(onClick = onclick, modifier = modifier) {
+        Text("Press me for network call")
     }
 }
 
