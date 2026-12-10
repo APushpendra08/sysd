@@ -8,25 +8,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import com.ap.library.sysd.networklib.composables.MyButton
 import com.ap.library.sysd.networklib.data.APIHandle
 import com.ap.library.sysd.networklib.data.Request
-import com.ap.library.sysd.networklib.data.Response
 import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 
 class NetworkLibActivity : ComponentActivity() {
 
-    val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/", "https://httpbin.org/delay/8")
+    val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/", "https://httpbin.org/delay/8", "https://www.google.com/", "https://www.apple.com/", "https://www.facabook.com")
     val requestQueue by lazy {  RequestQueue.getInstance() }
     var text = mutableStateOf("")
 
@@ -82,7 +77,7 @@ class NetworkLibActivity : ComponentActivity() {
                 }
             )
 
-            requestQueue.enqueueDirect(apiRequest)
+            requestQueue.enqueue(apiRequest)
         }
     }
 }
