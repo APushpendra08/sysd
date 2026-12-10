@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicLong
 class APIHandle(
     val request: Request,
     onSuccess: (Response) -> Unit,
-    onFailure: (Response) -> Unit
+    onFailure: (Response) -> Unit,
 ) {
 
     companion object {
@@ -14,10 +14,8 @@ class APIHandle(
 
     val id: Long = nextId.incrementAndGet()
 
-    @Volatile
-    private var successCallback : ((Response) -> Unit)? = onSuccess
-    @Volatile
-    private var failureCallback : ((Response) -> Unit)? = onFailure
+    @Volatile private var successCallback: ((Response) -> Unit)? = onSuccess
+    @Volatile private var failureCallback: ((Response) -> Unit)? = onFailure
 
     @Volatile
     var isCancelled = false
@@ -30,8 +28,8 @@ class APIHandle(
     }
 
     internal fun deliver(response: Response) {
-        if(isCancelled) return
-        if(response.isError) failureCallback?.invoke(response)
+        if (isCancelled) return
+        if (response.isError) failureCallback?.invoke(response)
         else successCallback?.invoke(response)
     }
 }

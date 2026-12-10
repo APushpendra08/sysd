@@ -22,8 +22,15 @@ import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 
 class NetworkLibActivity : ComponentActivity() {
 
-    val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/", "https://httpbin.org/delay/8")
-    val requestQueue by lazy {  RequestQueue.getInstance() }
+    val urls =
+        mutableListOf<String>(
+            "https://www.example.com/",
+            "https://jsonviewer.stack.hu/",
+            "https://png2jpg.com/",
+            "https://www.apple.com/",
+            "https://httpbin.org/delay/8",
+        )
+    val requestQueue by lazy { RequestQueue.getInstance() }
     var text = mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,22 +39,18 @@ class NetworkLibActivity : ComponentActivity() {
         setContent {
             SysdTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-
                     val text by rememberSaveable { text }
 
                     Column(modifier = Modifier.padding(innerPadding)) {
                         MyButton(
                             onclick = { performNetworkCall() },
-                            modifier = Modifier
+                            modifier = Modifier,
                         )
-                        Text(
-                            text = text
-                        )
+                        Text(text = text)
                     }
                 }
             }
         }
-
     }
 
     override fun onDestroy() {
@@ -55,29 +58,31 @@ class NetworkLibActivity : ComponentActivity() {
         requestQueue.cancelRequestByTag("NetworkLibActivity")
     }
 
-    fun performNetworkCall(){
+    fun performNetworkCall() {
         val urlsC = urls.toMutableList()
-        while (urlsC.size > 0){
+        while (urlsC.size > 0) {
             val url = urlsC.get(0)
             urlsC.remove(url)
 
-            val request = Request(
-                url = url,
-                tag = "NetworkLibActivity",
-                priority = if(url.contains("httpbin")) Priority.HIGH else Priority.NORMAL
-            )
+            val request =
+                Request(
+                    url = url,
+                    tag = "NetworkLibActivity",
+                    priority = if (url.contains("httpbin")) Priority.HIGH else Priority.NORMAL,
+                )
 
-            val apiRequest = APIHandle(
-                request = request,
-                onSuccess = { response ->
-                    Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
-                    text.value += "Success"
-                },
-                onFailure = { response ->
-                    Log.e("NetworkLibActivity Failure", response.errorMessage ?: "")
-                    text.value += "Failure"
-                }
-            )
+            val apiRequest =
+                APIHandle(
+                    request = request,
+                    onSuccess = { response ->
+                        Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
+                        text.value += "Success"
+                    },
+                    onFailure = { response ->
+                        Log.e("NetworkLibActivity Failure", response.errorMessage ?: "")
+                        text.value += "Failure"
+                    },
+                )
 
             requestQueue.enqueue(apiRequest)
         }
