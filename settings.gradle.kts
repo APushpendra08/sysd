@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sysd"
 include(":app")
- 
+include(":networkLib")
