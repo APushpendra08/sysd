@@ -16,12 +16,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ap.library.sysd.networklib.composables.MyButton
 import com.ap.library.sysd.networklib.data.APIHandle
+import com.ap.library.sysd.networklib.data.Priority
 import com.ap.library.sysd.networklib.data.Request
 import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 
 class NetworkLibActivity : ComponentActivity() {
 
-    val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/", "https://httpbin.org/delay/8", "https://www.google.com/", "https://www.apple.com/", "https://www.facabook.com")
+    val urls = mutableListOf<String>("https://www.example.com/", "https://jsonviewer.stack.hu/", "https://png2jpg.com/", "https://www.apple.com/", "https://httpbin.org/delay/8")
     val requestQueue by lazy {  RequestQueue.getInstance() }
     var text = mutableStateOf("")
 
@@ -62,7 +63,8 @@ class NetworkLibActivity : ComponentActivity() {
 
             val request = Request(
                 url = url,
-                tag = "NetworkLibActivity"
+                tag = "NetworkLibActivity",
+                priority = if(url.contains("httpbin")) Priority.HIGH else Priority.NORMAL
             )
 
             val apiRequest = APIHandle(

@@ -5,6 +5,7 @@ import android.os.Looper
 import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
 import com.ap.library.sysd.networklib.data.Response
+import java.util.PriorityQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
@@ -33,7 +34,10 @@ class RequestQueue {
         }
     }
 
-    private val waitingQueue = ArrayDeque<APIHandle>()
+    private val waitingQueue = PriorityQueue<APIHandle>(
+        compareByDescending<APIHandle> { it.request.priority }
+            .thenBy { it.id }
+    )
     private val processingQueue = mutableListOf<APIHandle>()
     private val lock = Any()
 
@@ -41,7 +45,7 @@ class RequestQueue {
 
     fun enqueue(apiHandle: APIHandle) {
         synchronized(lock) {
-            waitingQueue.addLast(apiHandle)
+            waitingQueue.add(apiHandle)
         }
         promote()
     }
@@ -52,7 +56,7 @@ class RequestQueue {
         synchronized(lock) {
 
             while (processingQueue.size < PROCESSING_QUEUE_MAX_SIZE && waitingQueue.isNotEmpty()){
-                val nextHandle = waitingQueue.removeFirst()
+                val nextHandle = waitingQueue.poll()
                 processingQueue.add(nextHandle)
                 toStart.add(nextHandle)
             }
@@ -87,11 +91,14 @@ class RequestQueue {
         val toCancel = synchronized(lock)  {
             val fromWaiting = waitingQueue.filter { it.request.tag == tag }
             waitingQueue.removeAll(fromWaiting)
+            fromWaiting.forEach {  Log.d(TAG, "Request cancelled and removed - ${it.request.url} on ${Thread.currentThread().name} | TAG - ${it.request.tag} | ID - ${it.id}")}
             val fromProcessing = processingQueue.filter { it.request.tag == tag }
             fromWaiting + fromProcessing
         }
 
-        toCancel.forEach { it.cancel() }
+        toCancel.forEach {
+            it.cancel()
+        }
     }
 
     private fun processRequest(apiHandle: APIHandle) {
