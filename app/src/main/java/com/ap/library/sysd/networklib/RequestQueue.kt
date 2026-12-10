@@ -3,7 +3,9 @@ package com.ap.library.sysd.networklib
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.key
 import com.ap.library.sysd.networklib.data.APIHandle
+import com.ap.library.sysd.networklib.data.Request
 import com.ap.library.sysd.networklib.data.Response
 import java.util.PriorityQueue
 import java.util.concurrent.Executors
@@ -42,11 +44,31 @@ class RequestQueue {
 
     private val parallelRequestExecutor = Executors.newFixedThreadPool(PROCESSING_QUEUE_MAX_SIZE)
 
+    // For Unified request to same endpoints.
+    private val inFlight = HashMap<String, MutableList<APIHandle>>()
+
     fun enqueue(apiHandle: APIHandle) {
-        synchronized(lock) {
-            waitingQueue.add(apiHandle)
+        val key = keyOf(apiHandle.request)
+        val isLeader = synchronized(lock) {
+            val group = inFlight[key]
+            if(group != null) {
+                group.add(apiHandle)
+                false
+            }
+            else {
+                inFlight[key] = mutableListOf<APIHandle>(apiHandle)
+                waitingQueue.add(apiHandle)
+                true
+            }
         }
-        promote()
+        if(isLeader) {
+            Log.d(TAG, "Request enqueued - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}")
+            promote()
+        }
+        else {
+            Log.d(TAG, "Request enqueued in flight - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}")
+        }
+
     }
 
     private fun promote() {
@@ -70,34 +92,48 @@ class RequestQueue {
             } catch (t: Throwable) {
                 // API Failure
                 Log.e(TAG, "Request Crashed", t)
-                finish(apiRequest)
+                val group = synchronized(lock) {inFlight.remove(keyOf(apiRequest.request))} ?: listOf(apiRequest)
+                val failure = Response(
+                    isError = true,
+                    errorMessage = t.message.toString(),
+                    request = apiRequest.request,
+                )
                 mainHandler.post {
-                    apiRequest.deliver(
-                        Response(
-                            isError = true,
-                            errorMessage = t.message.toString(),
-                            request = apiRequest.request,
-                        ),
-                    )
+                    group.forEach { it.deliver(failure.copy(request = it.request)) }
                 }
+                finish(apiRequest)
+
             }
         }
     }
 
+    private fun removeGroupIfCancelled(leader: APIHandle): Boolean = synchronized(lock) {
+        val key = keyOf(leader.request)
+        val group = inFlight[key]
+        if (group == null || group.all { it.isCancelled }) { inFlight.remove(key); true } else false
+    }
+
     fun cancelRequestByTag(tag: String) {
-        //        activeRequests.values.filter { it.request.tag == tag }.forEach { it.cancel() }
+
+        val toCancelGroupMembers = synchronized(lock) {
+            inFlight.values.flatten().filter { it.request.tag == tag }
+        }
+
+        toCancelGroupMembers.forEach { it.cancel() }
+
         val toCancel =
             synchronized(lock) {
-                val fromWaiting = waitingQueue.filter { it.request.tag == tag }
-                waitingQueue.removeAll(fromWaiting)
-                fromWaiting.forEach {
+                val fromWaitingWithGroup = waitingQueue.filter { leader -> isGroupCancelled(leader) }
+                waitingQueue.removeAll(fromWaitingWithGroup)
+                fromWaitingWithGroup.forEach { inFlight.remove(keyOf(it.request)) }
+                fromWaitingWithGroup.forEach {
                     Log.d(
                         TAG,
                         "Request cancelled and removed - ${it.request.url} on ${Thread.currentThread().name} | TAG - ${it.request.tag} | ID - ${it.id}",
                     )
                 }
                 val fromProcessing = processingQueue.filter { it.request.tag == tag }
-                fromWaiting + fromProcessing
+                fromWaitingWithGroup + fromProcessing
             }
 
         toCancel.forEach {
@@ -105,9 +141,13 @@ class RequestQueue {
         }
     }
 
+    fun isGroupCancelled(apiHandle: APIHandle) = synchronized(lock) {
+        inFlight[keyOf(apiHandle.request)]?.all { it.isCancelled } ?: false
+    }
+
     private fun processRequest(apiHandle: APIHandle) {
 
-        if (apiHandle.isCancelled) {
+        if (removeGroupIfCancelled(apiHandle)) {
             Log.d(
                 TAG,
                 "Request cancelled before processing | ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}",
@@ -118,7 +158,7 @@ class RequestQueue {
 
         val resultantResponse = NetworkHandler.handleNewRequest(apiHandle.request)
 
-        if (apiHandle.isCancelled) {
+        if (removeGroupIfCancelled(apiHandle)) {
             Log.d(
                 TAG,
                 "Request cancelled after response received | ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}",
@@ -128,18 +168,20 @@ class RequestQueue {
         }
 
         mainHandler.post {
-            if (resultantResponse.isError) {
-                Log.e(
-                    TAG,
-                    "Request failed - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}",
-                )
-                apiHandle.deliver(resultantResponse)
-            } else {
-                Log.d(
-                    TAG,
-                    "Request succeeded - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}",
-                )
-                apiHandle.deliver(resultantResponse)
+            val group = synchronized(lock) { inFlight.remove(keyOf(apiHandle.request)) ?: listOf<APIHandle>(apiHandle) }
+            group.forEach {
+                if (resultantResponse.isError) {
+                    Log.e(
+                        TAG,
+                        "Request failed - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${it.id}",
+                    )
+                } else {
+                    Log.d(
+                        TAG,
+                        "Request succeeded - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${it.id}",
+                    )
+                }
+                it.deliver(resultantResponse.copy(request = it.request))
             }
             finish(apiHandle)
         }
@@ -155,4 +197,6 @@ class RequestQueue {
         }
         promote()
     }
+
+    private fun keyOf(r: Request) = "${r.url}|${r.headers?.toSortedMap()}"
 }

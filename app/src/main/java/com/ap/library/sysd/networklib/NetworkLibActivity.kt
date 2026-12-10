@@ -26,9 +26,9 @@ class NetworkLibActivity : ComponentActivity() {
         mutableListOf<String>(
             "https://www.example.com/",
             "https://jsonviewer.stack.hu/",
-            "https://png2jpg.com/",
-            "https://www.apple.com/",
             "https://httpbin.org/delay/8",
+            "https://httpbin.org/delay/7",
+            "https://httpbin.org/delay/9",
         )
     val requestQueue by lazy { RequestQueue.getInstance() }
     var text = mutableStateOf("")
