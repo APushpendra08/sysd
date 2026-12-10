@@ -8,6 +8,7 @@ import com.ap.library.sysd.networklib.data.Response
 import java.util.LinkedList
 import java.util.Queue
 import java.util.concurrent.BlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
@@ -46,20 +47,20 @@ class RequestQueue {
     private val singleRequestExecutor = Executors.newSingleThreadExecutor()
     private val parallelRequestExecutor = Executors.newFixedThreadPool(3)
 
-//    @Deprecated("Use enqueueDirect()")
-//    fun enqueue(apiRequest: APIHandle) {
-//        pendingQueue.offer(apiRequest)
-//    }
+    private val activeRequests = ConcurrentHashMap<Long, APIHandle>()
 
     fun enqueueDirect(apiRequest: APIHandle) {
         try {
+            activeRequests[apiRequest.id] = apiRequest
             singleRequestExecutor.execute {
                 try {
                     processRequest(apiRequest)
                 } catch (t: Throwable) {
+                    // API Failure
+                    activeRequests.remove(apiRequest.id)
                     Log.e(TAG, "Request Crashed", t)
                     mainHandler.post {
-                        apiRequest.onFailure(
+                        apiRequest.deliver(
                             Response(
                                 isError = true,
                                 errorMessage = t.message.toString(),
@@ -70,9 +71,11 @@ class RequestQueue {
                 }
             }
         } catch (e: RejectedExecutionException) {
+            // Queue Addition failure
             Log.e(TAG, "Queue Full - ${apiRequest.request.url}", e)
+            activeRequests.remove(apiRequest.id)
             mainHandler.post {
-                apiRequest.onFailure(
+                apiRequest.deliver(
                     Response(
                         isError = true,
                         errorMessage = "Queue Full",
@@ -83,31 +86,46 @@ class RequestQueue {
         }
     }
 
-//    fun startLoop() {
-//        Thread {
-//            while (pendingQueue.size >= 0) {
-//                if (pendingQueue.size > 0) {
-//                    val currentAPIRequest = pendingQueue.poll()
-//                    singleRequestExecutor.execute {
-//                        processRequest(currentAPIRequest)
-//                    }
-//                }
-//            }
-//        }.start()
-//    }
+    fun cancelRequestWithId(id: Long) {
+        val apiHandle = activeRequests[id]
+        apiHandle?.cancel()
+    }
+
+    fun cancelRequestByTag(tag: String) {
+        activeRequests.values.filter { it.request.tag == tag }.forEach { it.cancel() }
+    }
 
     private fun processRequest(apiHandle: APIHandle) {
+
+        if(apiHandle.isCancelled){
+            Log.d(TAG, "Request cancelled - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}")
+            activeRequests.remove(apiHandle.id)
+            return
+        }
+
         val resultantResponse = NetworkHandler.handleNewRequest(apiHandle.request)
+
+        if(apiHandle.isCancelled) {
+            Log.d(TAG, "Request cancelled - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}")
+            activeRequests.remove(apiHandle.id)
+            return
+        }
 
         mainHandler.post {
             if (resultantResponse.isError) {
                 Log.e(TAG, "Request failed - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}")
-                apiHandle.onFailure(resultantResponse)
+                apiHandle.deliver(resultantResponse)
             } else {
                 Log.d(TAG, "Request succeeded - ${resultantResponse.request.url} on ${Thread.currentThread().name} | TAG - ${resultantResponse.request.tag} | ID - ${apiHandle.id}")
-                apiHandle.onSuccess(resultantResponse)
+                apiHandle.deliver(resultantResponse)
             }
+            activeRequests.remove(apiHandle.id)
         }
+
+    }
+    fun finish(apiHandle: APIHandle){
+        Log.d(TAG, "Removing request - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id}")
+        activeRequests.remove(apiHandle.id)
     }
 
     fun endLoop() {

@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.ap.library.sysd.networklib.composables.MyButton
 import com.ap.library.sysd.networklib.data.APIHandle
 import com.ap.library.sysd.networklib.data.Request
 import com.ap.library.sysd.networklib.data.Response
@@ -51,10 +52,11 @@ class NetworkLibActivity : ComponentActivity() {
             }
         }
 
-//        val requestQueue = RequestQueue.getInstance()
-//        requestQueue.startLoop()
-//        performNetworkCall()
+    }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        requestQueue.cancelRequestByTag("NetworkLibActivity")
     }
 
     fun performNetworkCall(){
@@ -64,12 +66,9 @@ class NetworkLibActivity : ComponentActivity() {
             urlsC.remove(url)
 
             val request = Request(
-                url,
-                headers = null,
+                url = url,
                 tag = "NetworkLibActivity"
             )
-
-//            val responsed = Response()
 
             val apiRequest = APIHandle(
                 request = request,
@@ -85,28 +84,5 @@ class NetworkLibActivity : ComponentActivity() {
 
             requestQueue.enqueueDirect(apiRequest)
         }
-    }
-}
-
-@Composable
-fun MyButton(modifier: Modifier, onclick: () -> Unit) {
-    Button(onClick = onclick, modifier = modifier) {
-        Text("Press me for network call")
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SysdTheme {
-        Greeting("Android")
     }
 }
