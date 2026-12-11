@@ -21,7 +21,7 @@ class APIHandle(
     var isCancelled = false
         private set
 
-    val host : String = java.net.URL(request.url).host.ifEmpty { "" }
+    val host : String = runCatching {  java.net.URL(request.url).host}.getOrDefault("")
 
     fun cancel() {
         isCancelled = true
