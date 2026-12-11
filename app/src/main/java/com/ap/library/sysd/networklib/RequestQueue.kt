@@ -32,10 +32,11 @@ class RequestQueue {
             return INSTANCE
         }
     }
+    val priorityOrder = compareByDescending<APIHandle> { it.request.priority }.thenBy { it.id }
 
     private val waitingQueue =
         PriorityQueue<APIHandle>(
-            compareByDescending<APIHandle> { it.request.priority }.thenBy { it.id },
+            priorityOrder
         )
     private val processingQueue = mutableListOf<APIHandle>()
     private val lock = Any()
@@ -53,8 +54,13 @@ class RequestQueue {
         val toStart = mutableListOf<APIHandle>()
 
         synchronized(lock) {
-            while (processingQueue.size < PROCESSING_QUEUE_MAX_SIZE && waitingQueue.isNotEmpty()) {
-                val nextHandle = waitingQueue.poll()
+
+            for(nextHandle in waitingQueue.sortedWith(priorityOrder)) {
+                if(processingQueue.size >= PROCESSING_QUEUE_MAX_SIZE) break;
+                val currentHostRunningCount = processingQueue.count { it.host == nextHandle.host}
+                if(currentHostRunningCount >= MAX_REQUESTS_PER_HOST) continue;
+
+                waitingQueue.remove(nextHandle)
                 processingQueue.add(nextHandle)
                 toStart.add(nextHandle)
             }
@@ -85,7 +91,6 @@ class RequestQueue {
     }
 
     fun cancelRequestByTag(tag: String) {
-        //        activeRequests.values.filter { it.request.tag == tag }.forEach { it.cancel() }
         val toCancel =
             synchronized(lock) {
                 val fromWaiting = waitingQueue.filter { it.request.tag == tag }

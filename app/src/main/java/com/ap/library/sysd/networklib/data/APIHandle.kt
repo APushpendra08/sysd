@@ -21,6 +21,8 @@ class APIHandle(
     var isCancelled = false
         private set
 
+    val host : String = java.net.URL(request.url).host.ifEmpty { "" }
+
     fun cancel() {
         isCancelled = true
         successCallback = null
