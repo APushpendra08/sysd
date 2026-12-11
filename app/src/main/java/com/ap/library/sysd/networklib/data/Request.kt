@@ -5,6 +5,7 @@ data class Request(
     val headers: Map<String, String>? = null,
     val tag: String? = null,
     val priority: Priority = Priority.NORMAL,
+    val retryPolicy: RetryPolicy = RetryPolicy()
 )
 
 enum class Priority {

@@ -51,6 +51,7 @@ internal object NetworkHandler {
                     errorMessage = e.message.toString(),
                     stream = null,
                     request = request,
+                    exception = e
                 )
         } finally {
             urlConnection?.disconnect()

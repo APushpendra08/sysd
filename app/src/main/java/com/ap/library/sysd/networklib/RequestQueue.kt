@@ -5,6 +5,8 @@ import android.os.Looper
 import android.util.Log
 import com.ap.library.sysd.networklib.data.APIHandle
 import com.ap.library.sysd.networklib.data.Response
+import com.ap.library.sysd.networklib.data.RetryPolicy
+import java.net.MalformedURLException
 import java.util.PriorityQueue
 import java.util.concurrent.Executors
 
@@ -32,16 +34,27 @@ class RequestQueue {
             return INSTANCE
         }
     }
-    val priorityOrder = compareByDescending<APIHandle> { it.request.priority }.thenBy { it.id }
+    private val priorityOrder = compareByDescending<APIHandle> { it.request.priority }.thenBy { it.id }
 
     private val waitingQueue =
         PriorityQueue<APIHandle>(
             priorityOrder
         )
     private val processingQueue = mutableListOf<APIHandle>()
+
+    private val retryingQueue = mutableSetOf<APIHandle>()
     private val lock = Any()
 
     private val parallelRequestExecutor = Executors.newFixedThreadPool(PROCESSING_QUEUE_MAX_SIZE)
+
+    private val RETRYABLE_CODES = setOf<Int>(408, 429, 500, 502, 503, 504)
+    private fun isRetryable(r: Response) = RETRYABLE_CODES.contains(r.responseCode) || (r.responseCode == null && r.exception is java.io.IOException && r.exception !is MalformedURLException)
+
+    private fun backOffDelay(retryPolicy: RetryPolicy, attempt: Int): Long {
+        val exp = (retryPolicy.initialDelay * Math.pow(retryPolicy.multiplier, (attempt - 1).toDouble())).toLong()
+        val capped = minOf(exp, retryPolicy.maxDelay)
+        return capped/2 + kotlin.random.Random.nextLong(capped/2 + 1)
+    }
 
     fun enqueue(apiHandle: APIHandle) {
         synchronized(lock) {
@@ -102,7 +115,8 @@ class RequestQueue {
                     )
                 }
                 val fromProcessing = processingQueue.filter { it.request.tag == tag }
-                fromWaiting + fromProcessing
+                val fromRetry = retryingQueue.filter { it.request.tag == tag }
+                fromWaiting + fromProcessing + fromRetry
             }
 
         toCancel.forEach {
@@ -132,6 +146,12 @@ class RequestQueue {
             return
         }
 
+        if(isRetryable(resultantResponse) && apiHandle.attempt.get() < apiHandle.request.retryPolicy.maxRetries ) {
+            Log.d(TAG, "Request failed - ${resultantResponse.request.url} on ${Thread.currentThread().name} | Code - ${resultantResponse.responseCode} | ID - ${apiHandle.id} | Attempt - ${apiHandle.attempt.get()}")
+            scheduleRetry(apiHandle)
+            return
+        }
+
         mainHandler.post {
             if (resultantResponse.isError) {
                 Log.e(
@@ -148,6 +168,25 @@ class RequestQueue {
             }
             finish(apiHandle)
         }
+    }
+
+    private fun scheduleRetry(apiHandle: APIHandle) {
+        val attemptCount = apiHandle.attempt.incrementAndGet()
+        val delay = backOffDelay(apiHandle.request.retryPolicy, attemptCount)
+        synchronized(lock) {
+            processingQueue.remove(apiHandle)
+            retryingQueue.add(apiHandle)
+        }
+        Log.d(TAG, "Request failed - ${apiHandle.request.url} on ${Thread.currentThread().name} | TAG - ${apiHandle.request.tag} | ID - ${apiHandle.id} | Attempt - $attemptCount")
+        promote()
+        mainHandler.postDelayed({
+            val requeue = synchronized(lock) {
+                retryingQueue.remove(apiHandle)
+                if(apiHandle.isCancelled) false else {waitingQueue.add(apiHandle); true}
+            }
+            if(requeue) promote()
+        }, delay)
+
     }
 
     private fun finish(apiHandle: APIHandle) {

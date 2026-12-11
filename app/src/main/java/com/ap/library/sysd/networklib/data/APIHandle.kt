@@ -1,5 +1,6 @@
 package com.ap.library.sysd.networklib.data
 
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 class APIHandle(
@@ -14,6 +15,8 @@ class APIHandle(
 
     val id: Long = nextId.incrementAndGet()
 
+    internal var attempt = AtomicInteger(0)
+
     @Volatile private var successCallback: ((Response) -> Unit)? = onSuccess
     @Volatile private var failureCallback: ((Response) -> Unit)? = onFailure
 
@@ -21,7 +24,7 @@ class APIHandle(
     var isCancelled = false
         private set
 
-    val host : String = runCatching {  java.net.URL(request.url).host}.getOrDefault("")
+    internal val host : String = runCatching {  java.net.URL(request.url).host}.getOrDefault("")
 
     fun cancel() {
         isCancelled = true

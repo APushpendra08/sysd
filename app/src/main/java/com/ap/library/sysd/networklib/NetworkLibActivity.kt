@@ -28,7 +28,8 @@ class NetworkLibActivity : ComponentActivity() {
             "https://jsonviewer.stack.hu/",
             "https://png2jpg.com/",
             "https://www.apple.com/",
-            "https://httpbin.org/delay/8",
+            "https://httpbin.or/delay/8",
+            "badmash"
         )
     val requestQueue by lazy { RequestQueue.getInstance() }
     var text = mutableStateOf("")
