@@ -14,10 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import com.ap.library.sysd.networklib.composables.MyButton
-import com.ap.library.sysd.networklib.data.APIHandle
-import com.ap.library.sysd.networklib.data.Priority
-import com.ap.library.sysd.networklib.data.Request
+import com.ap.library.sysd.networklib.ui.composables.MyButton
+import com.ap.library.sysd.networklib.internal.data.APIHandle
+import com.ap.library.sysd.networklib.internal.data.Priority
+import com.ap.library.sysd.networklib.internal.data.Request
+import com.ap.library.sysd.networklib.internal.RequestQueue
 import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 
 class NetworkLibActivity : ComponentActivity() {
@@ -28,7 +29,8 @@ class NetworkLibActivity : ComponentActivity() {
             "https://jsonviewer.stack.hu/",
             "https://png2jpg.com/",
             "https://www.apple.com/",
-            "https://httpbin.or/delay/8",
+//            "https://httpbin.or/delay/8",
+            "https://httpbun.com/delay/8",
             "badmash"
         )
     val requestQueue by lazy { RequestQueue.getInstance() }
@@ -76,7 +78,8 @@ class NetworkLibActivity : ComponentActivity() {
                 APIHandle(
                     request = request,
                     onSuccess = { response ->
-                        Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
+//                        Log.d("NetworkLibActivity Success", response.stream?.decodeToString() ?: "")
+                        Log.d("NetworkLibActivity Success", "")
                         text.value += "Success"
                     },
                     onFailure = { response ->

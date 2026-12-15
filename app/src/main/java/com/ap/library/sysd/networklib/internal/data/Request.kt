@@ -1,4 +1,4 @@
-package com.ap.library.sysd.networklib.data
+package com.ap.library.sysd.networklib.internal.data
 
 data class Request(
     val url: String,

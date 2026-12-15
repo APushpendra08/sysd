@@ -1,9 +1,9 @@
-package com.ap.library.sysd.networklib
+package com.ap.library.sysd.networklib.internal
 
 import android.util.Log
-import com.ap.library.sysd.networklib.data.NetworkConfig
-import com.ap.library.sysd.networklib.data.Request
-import com.ap.library.sysd.networklib.data.Response
+import com.ap.library.sysd.networklib.internal.data.NetworkConfig
+import com.ap.library.sysd.networklib.internal.data.Request
+import com.ap.library.sysd.networklib.internal.data.Response
 import java.net.HttpURLConnection
 import java.net.URL
 

@@ -1,14 +1,16 @@
-package com.ap.library.sysd.networklib
+package com.ap.library.sysd.networklib.internal
 
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.ap.library.sysd.networklib.data.APIHandle
-import com.ap.library.sysd.networklib.data.Response
-import com.ap.library.sysd.networklib.data.RetryPolicy
+import com.ap.library.sysd.networklib.internal.data.APIHandle
+import com.ap.library.sysd.networklib.internal.data.Response
+import com.ap.library.sysd.networklib.internal.data.RetryPolicy
+import java.io.IOException
 import java.net.MalformedURLException
 import java.util.PriorityQueue
 import java.util.concurrent.Executors
+import kotlin.random.Random
 
 class RequestQueue {
 
@@ -48,12 +50,12 @@ class RequestQueue {
     private val parallelRequestExecutor = Executors.newFixedThreadPool(PROCESSING_QUEUE_MAX_SIZE)
 
     private val RETRYABLE_CODES = setOf<Int>(408, 429, 500, 502, 503, 504)
-    private fun isRetryable(r: Response) = RETRYABLE_CODES.contains(r.responseCode) || (r.responseCode == null && r.exception is java.io.IOException && r.exception !is MalformedURLException)
+    private fun isRetryable(r: Response) = RETRYABLE_CODES.contains(r.responseCode) || (r.responseCode == null && r.exception is IOException && r.exception !is MalformedURLException)
 
     private fun backOffDelay(retryPolicy: RetryPolicy, attempt: Int): Long {
         val exp = (retryPolicy.initialDelay * Math.pow(retryPolicy.multiplier, (attempt - 1).toDouble())).toLong()
         val capped = minOf(exp, retryPolicy.maxDelay)
-        return capped/2 + kotlin.random.Random.nextLong(capped/2 + 1)
+        return capped/2 + Random.nextLong(capped/2 + 1)
     }
 
     fun enqueue(apiHandle: APIHandle) {

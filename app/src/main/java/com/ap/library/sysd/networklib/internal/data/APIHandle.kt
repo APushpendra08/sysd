@@ -1,5 +1,6 @@
-package com.ap.library.sysd.networklib.data
+package com.ap.library.sysd.networklib.internal.data
 
+import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -24,7 +25,7 @@ class APIHandle(
     var isCancelled = false
         private set
 
-    internal val host : String = runCatching {  java.net.URL(request.url).host}.getOrDefault("")
+    internal val host : String = runCatching {  URL(request.url).host}.getOrDefault("")
 
     fun cancel() {
         isCancelled = true

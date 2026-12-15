@@ -1,4 +1,4 @@
-package com.ap.library.sysd.networklib
+package com.ap.library.sysd.networklib.internal
 
 const val PENDING_QUEUE_MAX_SIZE = 50
 const val PROCESSING_QUEUE_MAX_SIZE = 4

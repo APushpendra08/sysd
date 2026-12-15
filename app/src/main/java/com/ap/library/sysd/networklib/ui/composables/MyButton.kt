@@ -1,4 +1,4 @@
-package com.ap.library.sysd.networklib.composables
+package com.ap.library.sysd.networklib.ui.composables
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
