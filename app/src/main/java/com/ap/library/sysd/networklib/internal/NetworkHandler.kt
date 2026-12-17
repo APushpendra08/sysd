@@ -27,13 +27,17 @@ internal object NetworkHandler {
 
             urlConnection.connectTimeout = networkConfig.connectTimeout
             urlConnection.readTimeout = networkConfig.readTimeout
-
+            request.headers?.forEach { (k, v) -> urlConnection.setRequestProperty(k, v) }
             statusCode = urlConnection.responseCode
             val stream =
                 if (statusCode in 200..399) urlConnection.getInputStream()
                 else urlConnection.errorStream
             val responseBytes = stream?.use { it.readBytes() } ?: ByteArray(0)
             val cachedBytes = responseBytes.inputStream()
+            val responseHeaders = urlConnection.headerFields
+                .filter { it != null && !it.key.isNullOrBlank()}
+                .mapKeys { it.key!!.lowercase() }
+                .mapValues { it.value.joinToString { "," } }
 
             response =
                 Response(
@@ -41,6 +45,7 @@ internal object NetworkHandler {
                     isError = statusCode !in 200..399,
                     stream = cachedBytes.readBytes(),
                     request = request,
+                    headers = responseHeaders
                 )
         } catch (e: Exception) {
             Log.e(TAG, "Error in handling request", e)

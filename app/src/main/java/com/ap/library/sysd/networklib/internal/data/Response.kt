@@ -6,5 +6,6 @@ data class Response(
     val isError: Boolean = false,
     val errorMessage: String? = null,
     val request: Request,
-    val exception: Exception? = null
+    val exception: Exception? = null,
+    val headers: Map<String, String> = emptyMap()
 )

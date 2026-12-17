@@ -19,6 +19,9 @@ import com.ap.library.sysd.networklib.internal.data.APIHandle
 import com.ap.library.sysd.networklib.internal.data.Priority
 import com.ap.library.sysd.networklib.internal.data.Request
 import com.ap.library.sysd.networklib.internal.RequestQueue
+import com.ap.library.sysd.networklib.internal.data.Response
+import com.ap.library.sysd.networklib.internal.data.interceptor.Chain
+import com.ap.library.sysd.networklib.internal.data.interceptor.Interceptor
 import com.ap.library.sysd.networklib.ui.theme.SysdTheme
 
 class NetworkLibActivity : ComponentActivity() {
@@ -29,7 +32,7 @@ class NetworkLibActivity : ComponentActivity() {
             "https://jsonviewer.stack.hu/",
             "https://png2jpg.com/",
             "https://www.apple.com/",
-//            "https://httpbin.or/delay/8",
+            "https://httpbin.org/status/503",
             "https://httpbun.com/delay/8",
             "badmash"
         )
@@ -87,6 +90,33 @@ class NetworkLibActivity : ComponentActivity() {
                         text.value += "Failure"
                     },
                 )
+
+            apiRequest.addInterceptor(object  : Interceptor {
+                override fun intercept(chain: Chain): Response {
+                    val request = chain.request
+                    Log.d("NetworkLibActivity Interceptor", " URLLoggerInterceptor - ${request.url} | ${Thread.currentThread().name}")
+                    return chain.proceed(request)
+                }
+
+            })
+
+            apiRequest.addInterceptor(object  : Interceptor {
+                override fun intercept(chain: Chain): Response {
+                    val request = chain.request
+                    Log.d("NetworkLibActivity Interceptor", " URLLoggerInterceptorSecond - ${request.url} | ${Thread.currentThread().name}")
+                    return chain.proceed(request)
+                }
+
+            })
+
+            apiRequest.addInterceptor(object  : Interceptor {
+                override fun intercept(chain: Chain): Response {
+                    val request = chain.request
+                    Log.d("NetworkLibActivity Interceptor", " URLLoggerInterceptorTheThird - ${request.url} | ${Thread.currentThread().name}")
+                    return chain.proceed(request)
+                }
+
+            })
 
             requestQueue.enqueue(apiRequest)
         }

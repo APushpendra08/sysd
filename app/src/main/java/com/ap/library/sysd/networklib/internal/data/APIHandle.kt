@@ -1,18 +1,23 @@
 package com.ap.library.sysd.networklib.internal.data
 
+import com.ap.library.sysd.networklib.internal.data.interceptor.ChainImpl
+import com.ap.library.sysd.networklib.internal.data.interceptor.Interceptor
 import java.net.URL
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 class APIHandle(
     val request: Request,
     onSuccess: (Response) -> Unit,
-    onFailure: (Response) -> Unit,
+    onFailure: (Response) -> Unit
 ) {
 
     companion object {
         private val nextId = AtomicLong(0)
     }
+
+    private val interceptors = CopyOnWriteArrayList<Interceptor>()
 
     val id: Long = nextId.incrementAndGet()
 
@@ -37,5 +42,14 @@ class APIHandle(
         if (isCancelled) return
         if (response.isError) failureCallback?.invoke(response)
         else successCallback?.invoke(response)
+    }
+
+    fun addInterceptor(interceptor: Interceptor) {
+        interceptors.add(interceptor)
+    }
+
+    internal fun trigger(request: Request) : Response {
+        val result = ChainImpl(interceptors, request = request).proceed(request)
+        return result
     }
 }

@@ -136,8 +136,7 @@ class RequestQueue {
             finish(apiHandle)
             return
         }
-
-        val resultantResponse = NetworkHandler.handleNewRequest(apiHandle.request)
+        val resultantResponse = apiHandle.trigger(apiHandle.request)
 
         if (apiHandle.isCancelled) {
             Log.d(
