@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.ap.sysd.hello.networklib"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig { minSdk = 24 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -23,7 +23,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "com.github.APushpendra08"
             artifactId = "networkLib"
-            version = "0.1.0"
+            version = "0.1.1"
             afterEvaluate { from(components["release"]) }
         }
     }
