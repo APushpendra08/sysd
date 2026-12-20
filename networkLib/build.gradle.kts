@@ -21,9 +21,9 @@ android {
 publishing {
     publications {
         register<MavenPublication>("release") {
-            groupId = "com.github.APushpendra08"
+            groupId = "com.github.APushpendra08.sysd"
             artifactId = "networkLib"
-            version = "0.1.1"
+            version = "0.1.2"
             afterEvaluate { from(components["release"]) }
         }
     }
