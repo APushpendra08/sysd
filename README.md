@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 `build.gradle.kts`
 ```kotlin
-implementation("com.github.APushpendra08.Sysd:networkLib:0.1.0")
+implementation("com.github.APushpendra08.sysd:networkLib:0.1.0")
 ```
 
 ## Usage
