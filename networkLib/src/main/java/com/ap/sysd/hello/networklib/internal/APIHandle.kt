@@ -20,7 +20,7 @@ class APIHandle(
 
     private val interceptors = CopyOnWriteArrayList<Interceptor>()
 
-    private val id: Long = nextId.incrementAndGet()
+    internal val id: Long = nextId.incrementAndGet()
 
     internal var attempt = AtomicInteger(0)
 
