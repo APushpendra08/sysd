@@ -1,4 +1,4 @@
-package com.ap.library.sysd.networklib.internal.data
+package com.ap.sysd.hello.networklib.data
 
 data class RetryPolicy(
     val maxRetries: Int = 2,

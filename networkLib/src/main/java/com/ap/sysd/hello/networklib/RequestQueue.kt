@@ -1,11 +1,11 @@
-package com.ap.library.sysd.networklib.internal
+package com.ap.sysd.hello.networklib
 
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.ap.library.sysd.networklib.internal.data.APIHandle
-import com.ap.library.sysd.networklib.internal.data.Response
-import com.ap.library.sysd.networklib.internal.data.RetryPolicy
+import com.ap.sysd.hello.networklib.internal.APIHandle
+import com.ap.sysd.hello.networklib.data.Response
+import com.ap.sysd.hello.networklib.data.RetryPolicy
 import java.io.IOException
 import java.net.MalformedURLException
 import java.util.PriorityQueue
@@ -55,7 +55,7 @@ class RequestQueue {
     private fun backOffDelay(retryPolicy: RetryPolicy, attempt: Int): Long {
         val exp = (retryPolicy.initialDelay * Math.pow(retryPolicy.multiplier, (attempt - 1).toDouble())).toLong()
         val capped = minOf(exp, retryPolicy.maxDelay)
-        return capped/2 + Random.nextLong(capped/2 + 1)
+        return capped/2 + Random.Default.nextLong(capped/2 + 1)
     }
 
     fun enqueue(apiHandle: APIHandle) {

@@ -1,9 +1,11 @@
-package com.ap.library.sysd.networklib.internal.data.interceptor
+package com.ap.sysd.hello.networklib.internal
 
-import com.ap.library.sysd.networklib.internal.data.Request
-import com.ap.library.sysd.networklib.internal.data.Response
+import com.ap.sysd.hello.networklib.data.Request
+import com.ap.sysd.hello.networklib.data.Response
+import com.ap.sysd.hello.networklib.data.interceptor.Chain
+import com.ap.sysd.hello.networklib.data.interceptor.Interceptor
 
-class ChainImpl(
+internal class ChainImpl(
     private val interceptors: List<Interceptor>,
     private val index: Int = 0,
     override val request: Request

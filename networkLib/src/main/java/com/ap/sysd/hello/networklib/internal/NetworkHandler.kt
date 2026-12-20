@@ -1,9 +1,8 @@
-package com.ap.library.sysd.networklib.internal
+package com.ap.sysd.hello.networklib.internal
 
-import android.util.Log
-import com.ap.library.sysd.networklib.internal.data.NetworkConfig
-import com.ap.library.sysd.networklib.internal.data.Request
-import com.ap.library.sysd.networklib.internal.data.Response
+import com.ap.sysd.hello.networklib.data.NetworkConfig
+import com.ap.sysd.hello.networklib.data.Request
+import com.ap.sysd.hello.networklib.data.Response
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -22,7 +21,6 @@ internal object NetworkHandler {
 
         try {
             val url = URL(request.url)
-            Log.d(TAG, "Handling ${url} in ${Thread.currentThread().name}")
             urlConnection = url.openConnection() as HttpURLConnection
 
             urlConnection.connectTimeout = networkConfig.connectTimeout
@@ -37,7 +35,7 @@ internal object NetworkHandler {
             val responseHeaders = urlConnection.headerFields
                 .filter { it != null && !it.key.isNullOrBlank()}
                 .mapKeys { it.key!!.lowercase() }
-                .mapValues { it.value.joinToString { "," } }
+                .mapValues { it.value.joinToString("," ) }
 
             response =
                 Response(
@@ -48,7 +46,6 @@ internal object NetworkHandler {
                     headers = responseHeaders
                 )
         } catch (e: Exception) {
-            Log.e(TAG, "Error in handling request", e)
             response =
                 Response(
                     responseCode = statusCode,

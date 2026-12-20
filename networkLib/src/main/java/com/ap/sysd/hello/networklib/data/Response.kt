@@ -1,4 +1,4 @@
-package com.ap.library.sysd.networklib.internal.data
+package com.ap.sysd.hello.networklib.data
 
 data class Response(
     val responseCode: Int? = null,

@@ -1,7 +1,8 @@
-package com.ap.library.sysd.networklib.internal.data
+package com.ap.sysd.hello.networklib.internal
 
-import com.ap.library.sysd.networklib.internal.data.interceptor.ChainImpl
-import com.ap.library.sysd.networklib.internal.data.interceptor.Interceptor
+import com.ap.sysd.hello.networklib.data.Request
+import com.ap.sysd.hello.networklib.data.Response
+import com.ap.sysd.hello.networklib.data.interceptor.Interceptor
 import java.net.URL
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -19,7 +20,7 @@ class APIHandle(
 
     private val interceptors = CopyOnWriteArrayList<Interceptor>()
 
-    val id: Long = nextId.incrementAndGet()
+    private val id: Long = nextId.incrementAndGet()
 
     internal var attempt = AtomicInteger(0)
 
@@ -49,7 +50,7 @@ class APIHandle(
     }
 
     internal fun trigger(request: Request) : Response {
-        val result = ChainImpl(interceptors, request = request).proceed(request)
+        val result = ChainImpl(interceptors.toList(), request = request).proceed(request)
         return result
     }
 }

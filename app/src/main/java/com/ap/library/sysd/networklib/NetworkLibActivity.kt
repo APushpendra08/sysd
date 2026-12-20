@@ -15,14 +15,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ap.library.sysd.networklib.ui.composables.MyButton
-import com.ap.library.sysd.networklib.internal.data.APIHandle
-import com.ap.library.sysd.networklib.internal.data.Priority
-import com.ap.library.sysd.networklib.internal.data.Request
-import com.ap.library.sysd.networklib.internal.RequestQueue
-import com.ap.library.sysd.networklib.internal.data.Response
-import com.ap.library.sysd.networklib.internal.data.interceptor.Chain
-import com.ap.library.sysd.networklib.internal.data.interceptor.Interceptor
 import com.ap.library.sysd.networklib.ui.theme.SysdTheme
+import com.ap.sysd.hello.networklib.RequestQueue
+import com.ap.sysd.hello.networklib.internal.APIHandle
+import com.ap.sysd.hello.networklib.data.Priority
+import com.ap.sysd.hello.networklib.data.Request
+import com.ap.sysd.hello.networklib.data.Response
+import com.ap.sysd.hello.networklib.data.interceptor.Chain
+import com.ap.sysd.hello.networklib.data.interceptor.Interceptor
 
 class NetworkLibActivity : ComponentActivity() {
 
